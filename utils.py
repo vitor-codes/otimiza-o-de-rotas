@@ -44,6 +44,22 @@ def distance_matrix_latlon(points_lat_lon: np.ndarray) -> list[list[int]]:
     return mat
 
 
+def tour_length_haversine_meters(points_lat_lon: np.ndarray, visit_order: list[int]) -> float:
+    """Comprimento do ciclo (volta ao primeiro) em metros; visit_order sem repetir o índice inicial no fim."""
+    if len(visit_order) < 2:
+        return 0.0
+    total = 0.0
+    for k in range(len(visit_order) - 1):
+        i, j = visit_order[k], visit_order[k + 1]
+        la, lo = points_lat_lon[i]
+        lb, ob = points_lat_lon[j]
+        total += haversine_meters(float(la), float(lo), float(lb), float(ob))
+    la, lo = points_lat_lon[visit_order[-1]]
+    lb, ob = points_lat_lon[visit_order[0]]
+    total += haversine_meters(float(la), float(lo), float(lb), float(ob))
+    return total
+
+
 def route_length(points: np.ndarray, order: list[int], closed: bool = True) -> float:
     """Comprimento da rota dada uma permutação de índices (sem repetir o primeiro no meio)."""
     if len(order) < 2:

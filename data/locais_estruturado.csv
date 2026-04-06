@@ -1,0 +1,5 @@
+﻿sequencia_rota,ordem,codigo,nome,logradouro,numero,bairro,cidade,uf,cep
+1,1,P01,Base Campo Grande,Júlio Diniz,,Campo Grande,Rio de Janeiro,RJ,
+2,4,P04,Depósito Cosmos,Estr. do Encanamento,861,Cosmos,Rio de Janeiro,RJ,23068-225
+3,2,P02,Unidade Santa Cruz,R. Aporuna,111,Santa Cruz,Rio de Janeiro,RJ,
+4,3,P03,Cliente Inhoaíba,R. Arapaçu,,Inhoaíba,Rio de Janeiro,RJ,
