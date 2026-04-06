@@ -142,18 +142,3 @@ A busca de coordenadas usa dados abertos (OpenStreetMap). Endereços muito espec
 
 ---
 
-## Quem pode se interessar
-
-- Quem quer mostrar **raciocínio lógico** e **automação** em um problema concreto.  
-- Quem estuda **dados**, **Python** ou **operações** (logística, campo, planejamento).  
-- Recrutadores que buscam alguém que **explica o problema**, **implementa** e **entrega um resultado que dá para ver** (gráfico ou mapa).
-
----
-
-## Repositório
-
-Código e histórico de versões: [github.com/vitor-codes/otimiza-o-de-rotas](https://github.com/vitor-codes/otimiza-o-de-rotas)
-
----
-
-*Projeto pensado para portfólio e estudo — do problema à visualização.*
