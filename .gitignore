@@ -12,3 +12,15 @@ env/
 # Saídas geradas localmente
 rota.html
 rota_nn.png
+data/enderecos_ordenado.csv
+
+# Dados OSRM (grandes; gerar localmente — ver README e docker-compose.yml)
+osrm-data/*.pbf
+osrm-data/*.osm.pbf
+osrm-data/*.osrm
+osrm-data/*.osrm.*
+osrm-data/*.idx
+osrm-data/*.geom
+osrm-data/*.nodes
+osrm-data/*.edges
+osrm-data/*.cells

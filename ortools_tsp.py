@@ -1,6 +1,7 @@
 """
-Projeto 2 — TSP com Google OR-Tools (RoutingModel).
-Aceita matriz de custos (assimétrica ou simétrica).
+TSP com Google OR-Tools (RoutingModel).
+Aceita matriz de custos (assimétrica ou simétrica) — no fluxo principal ela vem do OSRM local
+(ruas) ou de fallback Haversine em csv_to_route.py.
 """
 
 from __future__ import annotations

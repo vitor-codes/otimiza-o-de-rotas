@@ -1,0 +1,20 @@
+# OSRM sobre dados OpenStreetMap (.osm.pbf → .osrm). Gere os ficheiros em ./osrm-data antes de subir.
+# Resumo: baixe um .pbf (ex.: Geofabrik), depois extract → partition → customize com a imagem osrm/osrm-backend.
+# Documentação: https://github.com/Project-OSRM/osrm-backend/blob/master/docs/profiles.md
+#
+# Exemplo (na pasta osrm-data, com rio-de-janeiro-latest.osm.pbf):
+#   docker run --rm -t -v "${PWD}:/data" osrm/osrm-backend osrm-extract -p /opt/car.lua /data/rio-de-janeiro-latest.osm.pbf
+#   docker run --rm -t -v "${PWD}:/data" osrm/osrm-backend osrm-partition /data/rio-de-janeiro-latest.osrm
+#   docker run --rm -t -v "${PWD}:/data" osrm/osrm-backend osrm-customize /data/rio-de-janeiro-latest.osrm
+#   renomeie ou ajuste o ficheiro final para map.osrm (ou altere o command abaixo).
+
+services:
+  osrm-routed:
+    image: osrm/osrm-backend:latest
+    container_name: osrm-routed
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./osrm-data:/data:ro
+    # Nome base igual ao PBF processado (ex.: rio-de-janeiro.pbf -> rio-de-janeiro.osrm)
+    command: osrm-routed --algorithm mld /data/rio-de-janeiro.osrm

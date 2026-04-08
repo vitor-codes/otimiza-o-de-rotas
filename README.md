@@ -4,11 +4,41 @@
 
 ---
 
+## Arquitetura do pipeline
+
+O fluxo de dados é pensado como **cadeia explícita**: dados abertos de mapa → motor de rotas **no seu computador** → otimizador.
+
+```mermaid
+flowchart LR
+  subgraph osm [OpenStreetMap]
+    N[Nominatim / tiles no mapa]
+  end
+  subgraph local [Sua máquina]
+    OSRM[OSRM em Docker :5000]
+    ORT[Google OR-Tools TSP e VRP]
+  end
+  CSV[Planilha] --> N
+  N -->|lat, lon| OSRM
+  OSRM -->|matriz e geometria por rua| ORT
+  ORT --> HTML[rota.html e exportações]
+  N -.-> HTML
+```
+
+1. **OpenStreetMap** — geocodificação (Nominatim) e atribuição de mapa no HTML.  
+2. **OSRM local** — `docker compose up` expõe a API em `http://127.0.0.1:5000` (padrão do script). Os grafos vêm de um extract OSM (`.osm.pbf` → `.osrm`).  
+3. **OR-Tools** — recebe a matriz de distâncias (metros) e resolve TSP (`--vehicles 1`) ou VRP/CVRP (`--vehicles` ≥ 2, `demanda` opcional).
+
+**Sem Docker:** use `--routing-mode straight` (só Haversine) ou `--routing-provider cloud` (serviços públicos instáveis, só para teste).
+
+---
+
 ## Exemplo visual
 
-Na região oeste do Rio de Janeiro, quatro paradas ligadas em ciclo. Os números **1 → 2 → 3 → 4** são a **sequência sugerida** depois da otimização (arquivo `rota.html` gerado pelo script). A linha azul liga as visitas nessa ordem e fecha o percurso.
+Saída típica do `rota.html` após `python csv_to_route.py data/enderecos_exemplo.csv --map rota.html` com **OSRM local** (grafo Rio de Janeiro) e **OR-Tools** no TSP.
 
-![Mapa com rota otimizada e paradas numeradas](docs/mapa_rota_exemplo.png)
+Na **zona oeste** (bairro **Cosmos**, vias como *Avenida Cesário de Melo* e *Avenida Dom João VI*), quatro paradas aparecem como marcadores azuis **1 → 2 → 3 → 4** — a **ordem otimizada** de visita. A polilinha azul segue **as ruas** (não é linha reta entre pontos): matriz e geometria vêm do OSM processado pelo OSRM; a sequência é decidida pelo otimizador sobre a matriz de distâncias.
+
+![Rota otimizada por ruas — Cosmos e adjacências, Rio de Janeiro (OSRM + OR-Tools)](docs/mapa_rota_exemplo.png)
 
 ---
 
@@ -28,6 +58,7 @@ O modo **estruturado** usa uma linha por parada. Colunas usuais (o programa acei
 | `uf` | **Obrigatório** no modo estruturado. |
 | `cep` | Opcional. |
 | `pais` | Opcional (padrão: Brasil, se ausente). |
+| `demanda` | Opcional — inteiro por parada (**CVRP**). O depósito (primeira linha) deve ter demanda **0**. Se a soma das demandas for **> 0**, use `--vehicle-capacity`. |
 
 **Alternativa:** em vez de logradouro/cidade/UF, pode usar só a coluna **`endereco`** com o texto completo em cada linha.
 
@@ -72,6 +103,8 @@ Imagine que você tem várias paradas na cidade. Existem muitas ordens possívei
 | **Endereços reais** | Lê uma planilha (CSV ou Excel), converte endereços em coordenadas e monta a rota no mundo real. |
 | **Mapa (HTML)** | Gera um arquivo que você abre no navegador e vê a rota desenhada no mapa. |
 | **Exportação** | CSV, Excel (.xlsx) ou página HTML com tabela formatada e distância estimada do ciclo. |
+| **VRP / CVRP** | Vários veículos (`--vehicles`), saindo do **depósito na linha 1** (índice 0). Capacidade opcional com coluna **`demanda`** e `--vehicle-capacity`. Ver `ortools_vrp.py`. |
+| **OSRM (Docker)** | `docker-compose.yml` + pasta `osrm-data/` — API de rotas em `http://127.0.0.1:5000` alinhada ao OpenStreetMap. |
 
 ---
 
@@ -99,7 +132,24 @@ Python, com bibliotecas para **cálculo**, **gráficos**, **otimização** (OR-T
    python compare_algorithms.py
    ```
 
-5. **Rota a partir de planilha** (precisa de internet para buscar as coordenadas):
+5. **OSRM no Docker (recomendado para rota por ruas)**  
+   - Coloque o extract **`.pbf`** na raiz do projeto ou em `osrm-data/` (ex.: `rio-de-janeiro.pbf`).  
+   - Com **Docker Desktop a correr**, gere o grafo (extract → partition → customize) com o script:
+
+   ```powershell
+   .\build-osrm.ps1
+   ```
+
+   (Em Linux/macOS: `bash scripts/build-osrm.sh`.) O `docker-compose.yml` usa por defeito `rio-de-janeiro.osrm` gerado a partir de `rio-de-janeiro.pbf`; para outro ficheiro: `.\build-osrm.ps1 -PbfFile "estado.osm.pbf"` e ajuste o `command` no compose.  
+   - Suba a API:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   Confirme `http://127.0.0.1:5000`. O `csv_to_route.py` usa essa URL por defeito.
+
+6. **Rota a partir de planilha** (internet para geocodificar; OSRM local para distâncias em modo `real`):
 
    ```bash
    python csv_to_route.py data/locais_estruturado.csv --map rota.html
@@ -108,7 +158,7 @@ Python, com bibliotecas para **cálculo**, **gráficos**, **otimização** (OR-T
 
    Depois abra o `rota.html` no navegador.
 
-6. **Gravar resultado com sequência otimizada** (coluna `sequencia_rota` e linhas reordenadas):
+7. **Gravar resultado com sequência otimizada** (coluna `sequencia_rota` e linhas reordenadas):
 
    ```bash
    python csv_to_route.py data/locais_estruturado.csv --export data/locais_estruturado.csv --map rota.html
@@ -126,10 +176,27 @@ Python, com bibliotecas para **cálculo**, **gráficos**, **otimização** (OR-T
 
    O parâmetro `--export-ordenado arquivo.csv` equivale a `--export arquivo.csv`.
 
-7. **Entrada em Excel** (use o caminho real do seu arquivo):
+8. **Entrada em Excel** (use o caminho real do seu arquivo):
 
    ```bash
    python csv_to_route.py caminho/para/sua_planilha.xlsx --sheet NomeDaAba --map rota.html
+   ```
+
+9. **VRP — vários veículos** (Vehicle Routing Problem): o depósito é sempre a **primeira linha** da planilha (índice 0). Cada veículo faz um percurso que começa e termina no depósito.
+
+   ```bash
+   python csv_to_route.py data/locais_estruturado.csv --vehicles 2 --map rota.html
+   ```
+
+   - Com **`--vehicles 1`** (padrão) o comportamento é **TSP** (um único circuito).  
+   - Com **`--vehicles 2`** ou mais, o OR-Tools resolve **VRP** (divide clientes entre veículos minimizando a soma das distâncias na matriz).  
+   - No mapa, cada veículo tem **cor de linha** diferente; a exportação ganha colunas **`veiculo`** e **`sequencia_no_veiculo`**.  
+   - **CVRP** (com capacidade): inclua a coluna **`demanda`** (0 no depósito) e passe **`--vehicle-capacity N`** (mesma capacidade para todos os veículos). A soma das demandas não pode exceder `N × número de veículos`.
+
+   Exemplo só do solver (matriz fictícia):
+
+   ```bash
+   python ortools_vrp.py
    ```
 
 **Dica:** no CSV, textos com vírgulas devem ir **entre aspas**. O terminal precisa estar na pasta do projeto (ou use caminhos absolutos) para `data/...` ser encontrado.
